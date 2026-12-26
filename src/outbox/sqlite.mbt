@@ -42,18 +42,18 @@ pub const SQLITE_DELETE_SQL : String = "DELETE FROM tide_outbox WHERE id = ?"
 /// exec ignores it.
 pub struct SqliteConn {
   conn : @sqlite3.Connection
-  col_count : Int
+  col_count : Int32
 }
 
 ///|
 pub fn SqliteConn::new(conn : @sqlite3.Connection) -> SqliteConn {
-  { conn, col_count: 8 }
+  { conn, col_count: 8, }
 }
 
 ///|
 pub fn SqliteConn::with_col_count(
   self : SqliteConn,
-  col_count : Int,
+  col_count : Int32,
 ) -> SqliteConn {
   { ..self, col_count, }
 }
@@ -61,18 +61,21 @@ pub fn SqliteConn::with_col_count(
 // ── DbConn implementation ─────────────────────────────────────────────────────
 
 ///|
-pub impl DbConn for SqliteConn with fn exec(self, sql, params) -> Int raise OutboxError {
+pub impl DbConn for SqliteConn with fn exec(self, sql, params) -> Int32 raise OutboxError {
   let stmt = self.conn.prepare(sql) catch {
-    e => raise OutboxError::DbError("sqlite prepare: \{e}")
+    SqliteError(msg~, ..) =>
+      raise OutboxError::DbError("sqlite prepare: \{msg}")
   }
+  errdefer (stmt.finalize() catch { _ => () })
   sqlite_bind_params(stmt, params) catch {
-    e => raise OutboxError::DbError("sqlite bind: \{e}")
+    SqliteError(msg~, ..) => raise OutboxError::DbError("sqlite bind: \{msg}")
   }
-  stmt.step_once() catch {
-    e => raise OutboxError::DbError("sqlite step: \{e}")
+  let _ = stmt.step() catch {
+    SqliteError(msg~, ..) => raise OutboxError::DbError("sqlite step: \{msg}")
   }
   stmt.finalize() catch {
-    e => raise OutboxError::DbError("sqlite finalize: \{e}")
+    SqliteError(msg~, ..) =>
+      raise OutboxError::DbError("sqlite finalize: \{msg}")
   }
   1
 }
@@ -85,24 +88,37 @@ pub impl DbConn for SqliteConn with fn query_rows(self, sql, params) -> Array[
   Row,
 ] raise OutboxError {
   let stmt = self.conn.prepare(sql) catch {
-    e => raise OutboxError::DbError("sqlite prepare: \{e}")
+    SqliteError(msg~, ..) =>
+      raise OutboxError::DbError("sqlite prepare: \{msg}")
   }
+  errdefer (stmt.finalize() catch { _ => () })
   sqlite_bind_params(stmt, params) catch {
-    e => raise OutboxError::DbError("sqlite bind: \{e}")
+    SqliteError(msg~, ..) => raise OutboxError::DbError("sqlite bind: \{msg}")
   }
   let rows : Array[Row] = []
-  let col_count = self.col_count
+  let available = stmt.column_count() catch {
+    SqliteError(msg~, ..) =>
+      raise OutboxError::DbError("sqlite column count: \{msg}")
+  }
+  let col_count = if available < self.col_count {
+    available
+  } else {
+    self.col_count
+  }
   let done = Ref(false)
   while !done.val {
     let has_row = stmt.step() catch {
-      e => raise OutboxError::DbError("sqlite step: \{e}")
+      SqliteError(msg~, ..) => raise OutboxError::DbError("sqlite step: \{msg}")
     }
     if !has_row {
       done.val = true
     } else {
       let vals : Array[DbValue] = []
       for i in 0..<col_count {
-        let s : String = stmt.column(index=i)
+        let s : String = stmt.column(index=i) catch {
+          SqliteError(msg~, ..) =>
+            raise OutboxError::DbError("sqlite column: \{msg}")
+        }
         if s == "" {
           vals.push(Null)
         } else {
@@ -113,7 +129,8 @@ pub impl DbConn for SqliteConn with fn query_rows(self, sql, params) -> Array[
     }
   }
   stmt.finalize() catch {
-    e => raise OutboxError::DbError("sqlite finalize: \{e}")
+    SqliteError(msg~, ..) =>
+      raise OutboxError::DbError("sqlite finalize: \{msg}")
   }
   rows
 }
@@ -134,3 +151,6 @@ fn sqlite_bind_params(
     }
   }
 }
+
+///|
+pub extend SqliteConn with DbConn::{exec, query_rows}

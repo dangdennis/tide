@@ -5,6 +5,7 @@
 // aggregate kinds (Map/Set/Push) like Array.
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum RespValue {
   SimpleStr(String)
   SimpleErr(String)
@@ -19,7 +20,7 @@ pub(all) enum RespValue {
   Map(Array[RespValue]) //   '%' frame, flattened [k, v, k, v, ...]
   Set(Array[RespValue]) //   '~' frame
   Push(Array[RespValue]) //  '>' frame (pub/sub + out-of-band server pushes)
-} derive(Debug, Eq)
+}
 
 ///|
 pub impl Show for RespValue with fn output(self, logger) {

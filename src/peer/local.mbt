@@ -13,7 +13,7 @@ pub struct LocalPeer {
 ///|
 /// Create a new `LocalPeer`.  No Redis connection is required.
 pub fn LocalPeer::new() -> LocalPeer {
-  { _unit: () }
+  { _unit: (), }
 }
 
 ///|

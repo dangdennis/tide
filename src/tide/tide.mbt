@@ -1,20 +1,21 @@
 // Public API surface for tide.
 
 ///|
+#derive(Debug)
 pub(all) enum PeerMode {
   Local // single-node; always the leader, no Redis election
   Redis // multi-node; leader election via SET NX PX
-} derive(Debug)
+}
 
 ///|
 pub(all) struct Config {
   redis_url : String
-  queues : Map[String, Int] // queue name → concurrency limit
-  pool_size : Int
+  queues : Map[String, Int32] // queue name → concurrency limit
+  pool_size : Int32
   name : String // logical name; used for leader election key
   workers : Map[String, async (@job.Job) -> @worker.PerformResult raise Error]
-  shutdown_grace_ms : Int // max wait for in-flight jobs on stop (default 15s)
-  job_timeout_ms : Int // per-job execution timeout (default 30 s)
+  shutdown_grace_ms : Int32 // max wait for in-flight jobs on stop (default 15s)
+  job_timeout_ms : Int32 // per-job execution timeout (default 30 s)
   // Phase 3 plugin settings:
   prune_max_age_ms : Int64? // None = disabled; Some(n) = prune terminal jobs older than n ms
   lifeline_rescue_after_ms : Int64 // reclaim PEL entries idle > this (default 30 s)
@@ -23,7 +24,7 @@ pub(all) struct Config {
   peer_mode : PeerMode // Local (default) or Redis for multi-node election
   notify_cancel : Bool // true = enable pub/sub cancel-signal propagation
   // Phase 8 dashboard:
-  dashboard_port : Int? // None = disabled (default); Some(4567) = enable web dashboard
+  dashboard_port : Int32? // None = disabled (default); Some(4567) = enable web dashboard
 }
 
 ///|
@@ -81,7 +82,7 @@ pub async fn Instance::start(config : Config) -> Instance raise TideError {
   } else {
     None
   }
-  { engine, config, shutdown: @queue.ShutdownSignal::new(), peer, notifier }
+  { engine, config, shutdown: @queue.ShutdownSignal::new(), peer, notifier, }
 }
 
 // Register a worker function under a name that matches Job::worker.
@@ -293,7 +294,7 @@ pub async fn Instance::cancel_by_tag(
   self : Instance,
   queue : String,
   tag : String,
-) -> Int raise TideError {
+) -> Int32 raise TideError {
   let ids = self.engine.cancel_jobs_by_tag(queue~, tag~) catch {
     e => raise TideError::EngineError("\{e}")
   }
@@ -316,7 +317,7 @@ pub async fn Instance::retry_by_tag(
   self : Instance,
   queue : String,
   tag : String,
-) -> Int raise TideError {
+) -> Int32 raise TideError {
   self.engine.retry_jobs_by_tag(queue~, tag~) catch {
     e => raise TideError::EngineError("\{e}")
   }

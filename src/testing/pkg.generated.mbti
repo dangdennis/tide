@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dangdennis/tide/src/testing"
 
 import {
@@ -13,7 +13,7 @@ pub fn assert_enqueued(SandboxEngine, String, String) -> Bool
 
 pub fn assert_enqueued_where(SandboxEngine, String, (@job.Job) -> Bool) -> Bool
 
-pub async fn drain_queue(SandboxEngine, Map[String, async (@job.Job) -> @worker.PerformResult], String) -> Int raise @engine.EngineError
+pub async fn drain_queue(SandboxEngine, Map[String, async (@job.Job) -> @worker.PerformResult], String) -> Int32 raise @engine.EngineError
 
 pub async fn perform_inline(Map[String, async (@job.Job) -> @worker.PerformResult], @job.Job) -> @worker.PerformResult
 
@@ -24,15 +24,29 @@ pub struct SandboxEngine {
   jobs : Map[String, @job.Job]
   queues : Map[String, Array[String]]
   unique_keys : Map[String, Int64]
-  counter : @ref.Ref[Int]
+  counter : @ref.Ref[Int32]
 }
-pub fn SandboxEngine::job_count(Self) -> Int
+pub async fn SandboxEngine::cancel_job(Self, id~ : String) -> Unit raise @engine.EngineError
+pub async fn SandboxEngine::cancel_jobs_by_tag(Self, queue~ : String, tag~ : String) -> Array[String] raise @engine.EngineError
+pub async fn SandboxEngine::complete_job(Self, @job.FetchedJob) -> Unit raise @engine.EngineError
+pub async fn SandboxEngine::discard_job(Self, @job.FetchedJob) -> Unit raise @engine.EngineError
+pub async fn SandboxEngine::ensure_scripts(Self) -> Unit raise @engine.EngineError
+pub async fn SandboxEngine::ensure_stream_group(Self, queue~ : String) -> Unit raise @engine.EngineError
+pub async fn SandboxEngine::error_job(Self, @job.FetchedJob, error_msg~ : String, next_scheduled_at~ : Int64?) -> Unit raise @engine.EngineError
+pub async fn SandboxEngine::fetch_jobs(Self, queue~ : String, limit~ : Int32) -> Array[@job.FetchedJob] raise @engine.EngineError
+pub async fn SandboxEngine::insert_all(Self, Array[@job.Job]) -> Array[@job.Job] raise @engine.EngineError
+pub async fn SandboxEngine::insert_job(Self, @job.Job) -> @job.Job raise @engine.EngineError
+pub async fn SandboxEngine::insert_unique_job(Self, @job.Job, unique_key~ : String, period_ms~ : Int64) -> @engine.UniqueInsertResult raise @engine.EngineError
+pub fn SandboxEngine::job_count(Self) -> Int32
 pub fn SandboxEngine::jobs_for_queue(Self, String) -> Array[@job.Job]
 pub fn SandboxEngine::jobs_in_state(Self, @job.JobState) -> Array[@job.Job]
 pub fn SandboxEngine::new() -> Self
+pub async fn SandboxEngine::prune_jobs(Self, queue~ : String, older_than_ms~ : Int64) -> Int32 raise @engine.EngineError
+pub async fn SandboxEngine::retry_job(Self, id~ : String) -> Unit raise @engine.EngineError
+pub async fn SandboxEngine::retry_jobs_by_tag(Self, queue~ : String, tag~ : String) -> Int32 raise @engine.EngineError
+pub async fn SandboxEngine::snooze_job(Self, @job.FetchedJob, scheduled_at~ : Int64) -> Unit raise @engine.EngineError
 pub impl @engine.Engine for SandboxEngine
 
 // Type aliases
 
 // Traits
-

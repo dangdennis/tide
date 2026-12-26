@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dangdennis/tide/src/migration"
 
 // Values
@@ -13,4 +13,3 @@ pub const SQLITE_DDL : String = "CREATE TABLE IF NOT EXISTS tide_outbox (\n  id 
 // Type aliases
 
 // Traits
-

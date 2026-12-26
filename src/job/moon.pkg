@@ -1,8 +1,5 @@
 import {
+  "dangdennis/tide/src/job/backoff",
   "moonbitlang/core/string",
   "dangdennis/tide/src/job/score",
 }
-
-options(
-  "proof-enabled": true,
-)

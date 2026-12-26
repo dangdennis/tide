@@ -2,20 +2,20 @@
 
 ///|
 test "ShutdownSignal starts in non-stopped state" {
-  let sig = ShutdownSignal::new()
+  let sig = @queue.ShutdownSignal::new()
   assert_false(sig.is_stopped())
 }
 
 ///|
 test "ShutdownSignal::send transitions to stopped" {
-  let sig = ShutdownSignal::new()
+  let sig = @queue.ShutdownSignal::new()
   sig.send()
   assert_true(sig.is_stopped())
 }
 
 ///|
 test "ShutdownSignal::send is idempotent" {
-  let sig = ShutdownSignal::new()
+  let sig = @queue.ShutdownSignal::new()
   sig.send()
   sig.send()
   assert_true(sig.is_stopped())
@@ -23,7 +23,7 @@ test "ShutdownSignal::send is idempotent" {
 
 ///|
 async test "ShutdownSignal::wait returns after send" {
-  let sig = ShutdownSignal::new()
+  let sig = @queue.ShutdownSignal::new()
   let done = Ref(false)
   @async.with_task_group(async fn(tg) {
     tg.spawn_bg(allow_failure=true) <| () => {
@@ -39,7 +39,7 @@ async test "ShutdownSignal::wait returns after send" {
 
 ///|
 async test "ShutdownSignal::wait returns immediately when already stopped" {
-  let sig = ShutdownSignal::new()
+  let sig = @queue.ShutdownSignal::new()
   sig.send()
   // wait() must not block if send() was already called.
   let finished = Ref(false)

@@ -77,11 +77,11 @@ pub fn CronExpr::matches_ms(self : CronExpr, ts_ms : Int64) -> Bool {
 
 ///|
 priv struct DateTime {
-  minute : Int // 0–59
-  hour : Int // 0–23
-  day : Int // 1–31
-  month : Int // 1–12
-  weekday : Int // 0=Sun, 6=Sat
+  minute : Int32 // 0–59
+  hour : Int32 // 0–23
+  day : Int32 // 1–31
+  month : Int32 // 1–12
+  weekday : Int32 // 0=Sun, 6=Sat
 }
 
 // Convert a Unix millisecond timestamp to calendar components (UTC).
@@ -105,7 +105,7 @@ fn ms_to_datetime(ts_ms : Int64) -> DateTime {
   let mp = (5 * doy + 2) / 153
   let d = doy - (153 * mp + 2) / 5 + 1
   let m = if mp < 10 { mp + 3 } else { mp - 9 }
-  { minute, hour, day: d, month: m, weekday }
+  { minute, hour, day: d, month: m, weekday, }
 }
 
 // ── Field parser ──────────────────────────────────────────────────────────────
@@ -141,8 +141,8 @@ fn split_fields(s : String) -> Array[String] {
 ///|
 fn parse_field(
   s : String,
-  min_val : Int,
-  max_val : Int,
+  min_val : Int32,
+  max_val : Int32,
 ) -> Array[Bool] raise CronError {
   let bits = Array::make(max_val + 1, false)
   let len = s.length()
@@ -168,8 +168,8 @@ fn parse_field(
 ///|
 fn parse_spec(
   part : String,
-  min_val : Int,
-  max_val : Int,
+  min_val : Int32,
+  max_val : Int32,
   bits : Array[Bool],
 ) -> Unit raise CronError {
   let len = part.length()
@@ -250,7 +250,7 @@ fn parse_spec(
 // s[i] returns UInt16 on the native backend, so use .to_int() for range checks.
 
 ///|
-fn parse_int_at(s : String, start : Int) -> (Int, Int)? {
+fn parse_int_at(s : String, start : Int32) -> (Int32, Int32)? {
   let len = s.length()
   if start >= len {
     return None
@@ -273,7 +273,7 @@ fn parse_int_at(s : String, start : Int) -> (Int, Int)? {
 }
 
 ///|
-fn parse_single_int(s : String, start : Int) -> Int raise CronError {
+fn parse_single_int(s : String, start : Int32) -> Int32 raise CronError {
   match parse_int_at(s, start) {
     None =>
       raise CronError::InvalidExpression("expected integer at \{start}: \{s}")

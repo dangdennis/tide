@@ -8,6 +8,7 @@
 //                            cancelled
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum JobState {
   Available
   Scheduled
@@ -16,7 +17,7 @@ pub(all) enum JobState {
   Retryable
   Discarded
   Cancelled
-} derive(Debug, Eq)
+}
 
 ///|
 pub impl Show for JobState with fn output(self, logger) {
@@ -51,6 +52,7 @@ pub fn JobState::from_string(s : String) -> JobState? {
 }
 
 ///|
+#derive(Debug)
 pub(all) struct Job {
   id : String
   queue : String
@@ -60,9 +62,9 @@ pub(all) struct Job {
   errors : Array[String] // JSON-encoded error entries per failed attempt
   tags : Array[String]
   state : JobState
-  attempt : Int
-  max_attempts : Int
-  priority : Int // 0–9; lower number = higher priority
+  attempt : Int32
+  max_attempts : Int32
+  priority : Int32 // 0–9; lower number = higher priority
   inserted_at : Int64 // unix milliseconds
   scheduled_at : Int64 // unix milliseconds; when the job may run
   attempted_at : Int64?
@@ -70,19 +72,20 @@ pub(all) struct Job {
   discarded_at : Int64?
   cancelled_at : Int64?
   attempted_by : Array[String] // node IDs that attempted this job
-} derive(Debug)
+}
 
 // A job claimed from the Redis Stream. stream_id is needed for XACK.
 
 ///|
+#derive(Debug)
 pub(all) struct FetchedJob {
   job : Job
   stream_id : String
-} derive(Debug)
+}
 
 ///|
 pub fn FetchedJob::new(job : Job, stream_id : String) -> FetchedJob {
-  { job, stream_id }
+  { job, stream_id, }
 }
 
 ///|
@@ -125,14 +128,14 @@ pub fn Job::with_tags(self : Job, tags : Array[String]) -> Job {
 }
 
 ///|
-pub fn Job::with_max_attempts(self : Job, max_attempts : Int) -> Job {
+pub fn Job::with_max_attempts(self : Job, max_attempts : Int32) -> Job {
   { ..self, max_attempts, }
 }
 
 // 0 = highest priority, 9 = lowest
 
 ///|
-pub fn Job::with_priority(self : Job, priority : Int) -> Job {
+pub fn Job::with_priority(self : Job, priority : Int32) -> Job {
   { ..self, priority, }
 }
 
@@ -270,28 +273,12 @@ pub fn Job::from_hash_fields(pairs : Array[String]) -> Job? {
 
 ///|
 pub fn Job::sorted_set_score(self : Job) -> Int64 {
-  @score.compute(Int64::from_int(self.priority), self.scheduled_at)
+  @score.compute(self.priority.to_int64(), self.scheduled_at)
 }
 
-// Default backoff: min(attempt^4 + 15, 86400) seconds, then convert to ms.
-// Guard: attempt^4 overflows 32-bit Int for |attempt| >= 216; beyond that
-// the 86400 s cap already applies, so we short-circuit to avoid UB.
-
 ///|
-pub fn default_backoff_ms(attempt : Int) -> Int64 {
-  let secs = if attempt >= 216 || attempt <= -216 {
-    86400
-  } else {
-    let n = attempt * attempt * attempt * attempt + 15
-    if n < 86400 {
-      n
-    } else {
-      86400
-    }
-  }
-  proof_assert secs >= 15 // lower bound: attempt 0 → 15 s
-  proof_assert secs <= 86400 // upper bound: capped at 24 h
-  Int64::from_int(secs) * 1000L
+pub fn default_backoff_ms(attempt : Int32) -> Int64 {
+  @backoff.seconds(attempt).to_int64() * 1000L
 }
 
 ///|
@@ -327,7 +314,7 @@ pub fn parse_json_string_array(s : String) -> Array[String] {
       break
     }
     i = i + 1
-    let buf = StringBuilder::new()
+    let buf = StringBuilder::StringBuilder()
     while i < len && s[i] != '"' {
       if s[i] == '\\' && i + 1 < len {
         match s[i + 1] {
@@ -371,15 +358,15 @@ fn option_int64_to_string(v : Int64?) -> String {
 }
 
 ///|
-fn parse_int(s : String) -> Int? {
-  Some(@string.parse_int(s, base=10)) catch {
+fn parse_int(s : String) -> Int32? {
+  Some(@string.parse_int(s, radix=10)) catch {
     _ => None
   }
 }
 
 ///|
 fn parse_int64(s : String) -> Int64? {
-  Some(@string.parse_int64(s, base=10)) catch {
+  Some(@string.parse_int64(s, radix=10)) catch {
     _ => None
   }
 }

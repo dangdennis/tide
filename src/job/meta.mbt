@@ -16,7 +16,7 @@ pub fn meta_get_string(meta : String, key : String) -> String? {
         return None
       }
       let mut i = after + 1
-      let buf = StringBuilder::new()
+      let buf = StringBuilder::StringBuilder()
       while i < len && meta[i] != '"' {
         if meta[i] == '\\' && i + 1 < len {
           match meta[i + 1] {
@@ -103,7 +103,7 @@ fn meta_upsert(meta : String, key : String, kv : String) -> String {
 // Handles quoted strings (with escapes) and unquoted literals (true/false/null/numbers).
 
 ///|
-fn skip_json_value(s : String, start : Int) -> Int {
+fn skip_json_value(s : String, start : Int32) -> Int32 {
   let len = s.length()
   if start >= len {
     return start

@@ -4,12 +4,13 @@
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 ///|
+#derive(Debug)
 pub struct QueueStats {
   queue : String
-  available : Int
-  scheduled : Int
-  executing : Int
-} derive(Debug)
+  available : Int32
+  scheduled : Int32
+  executing : Int32
+}
 
 // ── Queue stats ───────────────────────────────────────────────────────────────
 
@@ -61,8 +62,8 @@ pub async fn list_jobs(
   pool : @redis.Pool,
   queue : String,
   state : String,
-  limit : Int,
-  offset : Int,
+  limit : Int32,
+  offset : Int32,
 ) -> Array[@job.Job] raise Error {
   pool.with_conn(async fn(conn) {
     match state {
@@ -80,8 +81,8 @@ pub async fn list_jobs(
 async fn list_from_zset(
   conn : @redis.Connection,
   key : String,
-  offset : Int,
-  limit : Int,
+  offset : Int32,
+  limit : Int32,
 ) -> Array[@job.Job] raise @redis.RedisError {
   let end_idx = offset + limit - 1
   let ids = conn
@@ -104,8 +105,8 @@ async fn list_from_zset(
 async fn list_executing(
   conn : @redis.Connection,
   queue : String,
-  offset : Int,
-  limit : Int,
+  offset : Int32,
+  limit : Int32,
 ) -> Array[@job.Job] raise @redis.RedisError {
   let pending = conn
     .command([
@@ -162,8 +163,8 @@ async fn list_terminal(
   conn : @redis.Connection,
   queue : String,
   state : String,
-  offset : Int,
-  limit : Int,
+  offset : Int32,
+  limit : Int32,
 ) -> Array[@job.Job] raise @redis.RedisError {
   // SCAN all tide:job:* keys and filter by queue + state.
   // Capped at 1 000 keys to limit latency.

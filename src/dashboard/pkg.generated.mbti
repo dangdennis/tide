@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dangdennis/tide/src/dashboard"
 
 import {
@@ -17,25 +17,25 @@ pub async fn delete_job(@redis.Pool, String) -> Unit
 
 pub async fn get_job(@redis.Pool, String) -> @job.Job?
 
-pub async fn list_jobs(@redis.Pool, String, String, Int, Int) -> Array[@job.Job]
+pub async fn list_jobs(@redis.Pool, String, String, Int32, Int32) -> Array[@job.Job]
 
 pub async fn queue_stats(@redis.Pool, String) -> QueueStats
 
 pub async fn retry_job(@engine.RedisEngine, String) -> Unit
 
-pub async fn serve(@engine.RedisEngine, Map[String, Int], Int) -> Unit
+pub async fn serve(@engine.RedisEngine, Map[String, Int32], Int32) -> Unit
 
 // Errors
 
 // Types and methods
+#derive(@debug.Debug)
 pub struct QueueStats {
   queue : String
-  available : Int
-  scheduled : Int
-  executing : Int
-} derive(@debug.Debug)
+  available : Int32
+  scheduled : Int32
+  executing : Int32
+}
 
 // Type aliases
 
 // Traits
-

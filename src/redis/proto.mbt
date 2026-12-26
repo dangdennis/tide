@@ -13,7 +13,7 @@
 
 ///|
 pub fn encode_command(args : Array[String]) -> String {
-  let sb = StringBuilder::new()
+  let sb = StringBuilder::StringBuilder()
   sb.write_string("*")
   sb.write_string(args.length().to_string())
   sb.write_string("\r\n")
@@ -32,7 +32,7 @@ pub fn encode_command(args : Array[String]) -> String {
 /// `Incomplete` means more bytes are needed to form a full frame; it is not an
 /// error. Genuinely malformed input is raised as `RedisError::ParseError`.
 pub enum DecodeResult {
-  Complete(RespValue, Int) // decoded value + byte offset just past the frame
+  Complete(RespValue, Int32) // decoded value + byte offset just past the frame
   Incomplete
 }
 
@@ -40,7 +40,7 @@ pub enum DecodeResult {
 /// Decode one RESP2/RESP3 value from `data` starting at byte offset `pos`.
 pub fn decode_resp_bytes(
   data : Bytes,
-  pos : Int,
+  pos : Int32,
 ) -> DecodeResult raise RedisError {
   if pos >= data.length() {
     return Incomplete
@@ -138,7 +138,7 @@ pub fn decode_resp_bytes(
 /// Decode a bulk ('$') or verbatim ('=') string starting just after the tag.
 fn decode_bulk(
   data : Bytes,
-  start : Int,
+  start : Int32,
   verbatim~ : Bool,
 ) -> DecodeResult raise RedisError {
   match read_line_bytes(data, start) {
@@ -155,7 +155,7 @@ fn decode_bulk(
             // Verbatim strings carry a 4-byte "txt:"/"mkd:" prefix we strip.
             let body_start = if verbatim && len >= 4 { next + 4 } else { next }
             let value = @utf8.decode_lossy(
-              data.view(start=body_start, end=next + len),
+              data.exact_view(start=body_start, end=next + len),
             )
             Complete(BulkStr(value), next + len + 2)
           }
@@ -168,7 +168,7 @@ fn decode_bulk(
 /// Decode an aggregate with `n` elements ('*'/'~'/'>').
 fn decode_aggregate(
   data : Bytes,
-  start : Int,
+  start : Int32,
   make : (Array[RespValue]) -> RespValue,
 ) -> DecodeResult raise RedisError {
   match read_line_bytes(data, start) {
@@ -194,7 +194,7 @@ fn decode_aggregate(
 /// Decode a map-like aggregate with `n` key/value pairs ('%').
 fn decode_pairs(
   data : Bytes,
-  start : Int,
+  start : Int32,
   make : (Array[RespValue]) -> RespValue,
 ) -> DecodeResult raise RedisError {
   match read_line_bytes(data, start) {
@@ -220,10 +220,10 @@ fn decode_pairs(
 /// the buffer runs out partway through; raises on a malformed element.
 fn decode_n(
   data : Bytes,
-  start : Int,
-  count : Int,
-) -> (Array[RespValue], Int)? raise RedisError {
-  let items : Array[RespValue] = Array::new(capacity=count)
+  start : Int32,
+  count : Int32,
+) -> (Array[RespValue], Int32)? raise RedisError {
+  let items : Array[RespValue] = Array(capacity=count)
   let mut cur = start
   for _ in 0..<count {
     match decode_resp_bytes(data, cur) {
@@ -240,12 +240,12 @@ fn decode_n(
 ///|
 /// Read bytes until CRLF starting at `start`. Returns the (UTF-8 decoded) line
 /// content and the offset just past the CRLF, or None if no CRLF is buffered.
-fn read_line_bytes(data : Bytes, start : Int) -> (String, Int)? {
+fn read_line_bytes(data : Bytes, start : Int32) -> (String, Int32)? {
   let n = data.length()
   let mut i = start
   while i + 1 < n {
     if data.at(i) == b'\r' && data.at(i + 1) == b'\n' {
-      return Some((@utf8.decode_lossy(data.view(start~, end=i)), i + 2))
+      return Some((@utf8.decode_lossy(data.exact_view(start~, end=i)), i + 2))
     }
     i = i + 1
   }
@@ -258,8 +258,8 @@ fn read_line_bytes(data : Bytes, start : Int) -> (String, Int)? {
 /// preserving the original "raise on a partial/empty frame" behaviour.
 pub fn decode_resp(
   data : String,
-  pos : Int,
-) -> (RespValue, Int) raise RedisError {
+  pos : Int32,
+) -> (RespValue, Int32) raise RedisError {
   match decode_resp_bytes(@utf8.encode(data), pos) {
     Complete(v, next) => (v, next)
     Incomplete =>
@@ -268,15 +268,15 @@ pub fn decode_resp(
 }
 
 ///|
-fn parse_int(s : String) -> Int? {
-  Some(@string.parse_int(s, base=10)) catch {
+fn parse_int(s : String) -> Int32? {
+  Some(@string.parse_int(s, radix=10)) catch {
     _ => None
   }
 }
 
 ///|
 fn parse_int64(s : String) -> Int64? {
-  Some(@string.parse_int64(s, base=10)) catch {
+  Some(@string.parse_int64(s, radix=10)) catch {
     _ => None
   }
 }

@@ -39,7 +39,7 @@ async fn main {
   println("node_id: \{node_id}")
   println("leader:  \{instance.is_leader()}\n")
 
-  let processed : Ref[Int] = Ref(0)
+  let processed : Ref[Int32] = Ref(0)
   let window_start : Ref[Int64] = Ref(@async.now())
 
   instance.register("BenchJob", fn(_job) {

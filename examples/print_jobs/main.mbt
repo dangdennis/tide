@@ -17,7 +17,7 @@ async fn main {
   let total = 5
 
   // Countdown: decremented inside the worker each time a job finishes.
-  let remaining : Ref[Int] = Ref(total)
+  let remaining : Ref[Int32] = Ref(total)
   let all_done = @cond_var.Cond()
 
   // ── Configure tide ──────────────────────────────────────────────────────────

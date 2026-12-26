@@ -7,6 +7,7 @@
 
 ///|
 /// A SQL parameter value.
+#derive(Debug, Eq)
 pub(all) enum DbValue {
   /// UTF-8 text / varchar.
   Text(String)
@@ -14,7 +15,7 @@ pub(all) enum DbValue {
   Integer(Int64)
   /// SQL NULL.
   Null
-} derive(Debug, Eq)
+}
 
 ///|
 pub impl Show for DbValue with fn output(self, logger) {
@@ -27,23 +28,25 @@ pub impl Show for DbValue with fn output(self, logger) {
 
 ///|
 /// One row returned by DbConn::query_rows.
+#derive(Debug)
 pub struct Row {
   /// Column values in SELECT order.
   vals : Array[DbValue]
-} derive(Debug)
+}
 
 ///|
 /// One row deserialized from tide_outbox.
+#derive(Debug)
 pub struct OutboxRow {
   id : Int64
   queue : String
   worker : String
   args : String
   tags : String // raw JSON array string e.g. '["a","b"]'
-  priority : Int
-  max_attempts : Int
+  priority : Int32
+  max_attempts : Int32
   scheduled_at : Int64? // None = run immediately
-} derive(Debug)
+}
 
 ///|
 pub suberror OutboxError {
@@ -65,7 +68,7 @@ pub impl Show for OutboxError with fn output(self, logger) {
 ///|
 /// A minimal database connection interface for outbox operations.
 ///
-/// Callers wrap their existing connection (e.g. @pgpool.Client or
+/// Callers wrap their existing connection (e.g. @pgpool.Session or
 /// @sqlite3.Connection) in a concrete adapter struct that implements this
 /// trait.  tide's outbox functions accept any DbConn, so the job INSERT runs
 /// in the same transaction as the caller's business logic without tide needing
@@ -73,7 +76,7 @@ pub impl Show for OutboxError with fn output(self, logger) {
 pub(open) trait DbConn {
   /// Execute a parameterised DML statement (INSERT / UPDATE / DELETE).
   /// Returns the number of rows affected.
-  async fn exec(Self, sql : String, params : Array[DbValue]) -> Int raise OutboxError
+  async fn exec(Self, sql : String, params : Array[DbValue]) -> Int32 raise OutboxError
 
   /// Execute a parameterised SELECT.
   /// Returns all result rows.

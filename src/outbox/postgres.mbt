@@ -1,13 +1,13 @@
 // PostgreSQL adapter implementing DbConn for the transactional outbox.
 //
-// Callers wrap a @pgpool.Client in PgClientConn to participate in the outbox
+// Callers wrap a @pgpool.Session in PgClientConn to participate in the outbox
 // protocol.  A @pgpool.Transaction wraps a live DB transaction, which is the
 // common case: the outbox INSERT must run inside the caller's business
 // transaction so that both the domain change and the job record are committed
 // or rolled back together.
 //
 // Usage (insert inside a business transaction):
-//   pool.with_client(fn(client) {
+//   pool.with_session(fn(client) {
 //     client.with_transaction(fn(tx) {
 //       // … domain writes …
 //       @outbox.insert(@outbox.PgTxConn::new(tx), job) catch { ... }
@@ -40,22 +40,23 @@ pub const PG_DELETE_SQL : String = "DELETE FROM tide_outbox WHERE id = $1"
 // ── PgClientConn ─────────────────────────────────────────────────────────────
 
 ///|
-/// Wraps a @pgpool.Client for use as a DbConn (non-transactional path).
+/// Wraps a @pgpool.Session for use as a DbConn (non-transactional path).
 pub struct PgClientConn {
-  client : @pgpool.Client
+  client : @pgpool.Session
 }
 
 ///|
-pub fn PgClientConn::new(client : @pgpool.Client) -> PgClientConn {
+pub fn PgClientConn::new(client : @pgpool.Session) -> PgClientConn {
   { client, }
 }
 
 ///|
-pub impl DbConn for PgClientConn with fn exec(self, sql, params) -> Int raise OutboxError {
+pub impl DbConn for PgClientConn with fn exec(self, sql, params) -> Int32 raise OutboxError {
   let pg_params = db_values_to_pg(params)
-  self.client.execute(sql, params=pg_params) catch {
+  let count = self.client.execute(sql, params=pg_params) catch {
     e => raise OutboxError::DbError("pg execute: \{e}")
   }
+  checked_row_count(count)
 }
 
 ///|
@@ -85,11 +86,12 @@ pub fn PgTxConn::new(tx : @pgpool.Transaction) -> PgTxConn {
 }
 
 ///|
-pub impl DbConn for PgTxConn with fn exec(self, sql, params) -> Int raise OutboxError {
+pub impl DbConn for PgTxConn with fn exec(self, sql, params) -> Int32 raise OutboxError {
   let pg_params = db_values_to_pg(params)
-  self.tx.execute(sql, params=pg_params) catch {
+  let count = self.tx.execute(sql, params=pg_params) catch {
     e => raise OutboxError::DbError("pg tx execute: \{e}")
   }
+  checked_row_count(count)
 }
 
 ///|
@@ -102,6 +104,14 @@ pub impl DbConn for PgTxConn with fn query_rows(self, sql, params) -> Array[Row]
 }
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
+
+///|
+fn checked_row_count(count : UInt64) -> Int32 raise OutboxError {
+  if count > 2_147_483_647UL {
+    raise OutboxError::DbError("pg row count exceeds Int32 range")
+  }
+  count.to_int()
+}
 
 ///|
 /// Convert Array[DbValue] → Array[&@client.ToSql] for pgpool calls.

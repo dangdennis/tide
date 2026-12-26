@@ -45,7 +45,7 @@ async fn main {
 
   // ── Insert ───────────────────────────────────────────────────────────────
 
-  let jobs : Array[@job.Job] = Array::new(capacity=n)
+  let jobs : Array[@job.Job] = Array(capacity=n)
   for i in 0..<n {
     jobs.push(@job.Job::new(queue, "BenchJob").with_args("{\"i\":\{i}}"))
   }
@@ -156,7 +156,7 @@ async fn main {
     )
 
     let seen_nodes : Array[String] = []
-    let node_hits : Array[Int] = []
+    let node_hits : Array[Int32] = []
 
     pool.with_conn(async fn(conn) {
       for id in sample_ids {
@@ -232,7 +232,7 @@ fn first_node_in(raw : String) -> String {
 // Return the index of the first occurrence of `target` in `arr`, or None.
 
 ///|
-fn find_index(arr : Array[String], target : String) -> Int? {
+fn find_index(arr : Array[String], target : String) -> Int32? {
   for i in 0..<arr.length() {
     if arr[i] == target {
       return Some(i)

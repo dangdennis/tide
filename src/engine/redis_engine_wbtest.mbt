@@ -9,11 +9,9 @@ let test_redis_url = "redis://127.0.0.1:6379"
 
 ///|
 async test "itest: minimal connection smoke test" {
-  let config = @redis.ClientConfig::from_url(test_redis_url) catch {
-    e => raise e
-  }
-  let conn = @redis.Connection::open(config) catch { e => raise e }
-  let reply = conn.command(["PING"]) catch { e => raise e }
+  let config = @redis.ClientConfig::from_url(test_redis_url)
+  let conn = @redis.Connection::open(config)
+  let reply = conn.command(["PING"])
   inspect(reply, content="SimpleStr(\"PONG\")")
   conn.close()
 }

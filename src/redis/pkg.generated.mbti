@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dangdennis/tide/src/redis"
 
 import {
@@ -8,9 +8,9 @@ import {
 }
 
 // Values
-pub fn decode_resp(String, Int) -> (RespValue, Int) raise RedisError
+pub fn decode_resp(String, Int32) -> (RespValue, Int32) raise RedisError
 
-pub fn decode_resp_bytes(Bytes, Int) -> DecodeResult raise RedisError
+pub fn decode_resp_bytes(Bytes, Int32) -> DecodeResult raise RedisError
 
 pub fn encode_command(Array[String]) -> String
 
@@ -30,18 +30,19 @@ pub suberror RedisError {
 pub impl Show for RedisError
 
 // Types and methods
+#derive(@debug.Debug)
 pub struct ClientConfig {
   host : String
-  port : Int
+  port : Int32
   password : String?
-  db : Int
-  connect_timeout_ms : Int
-  command_timeout_ms : Int
-  max_retries : Int
-  retry_base_delay_ms : Int
-  retry_max_delay_ms : Int
+  db : Int32
+  connect_timeout_ms : Int32
+  command_timeout_ms : Int32
+  max_retries : Int32
+  retry_base_delay_ms : Int32
+  retry_max_delay_ms : Int32
   enable_resp3 : Bool
-} derive(@debug.Debug)
+}
 pub fn ClientConfig::default() -> Self
 pub fn ClientConfig::from_url(String) -> Self raise RedisError
 
@@ -49,7 +50,7 @@ pub struct Connection {
   mut socket : @socket.Tcp
   config : ClientConfig
   mut recv : Bytes
-  mut recv_start : Int
+  mut recv_start : Int32
   mut closed : Bool
   mut resp3 : Bool
 }
@@ -67,7 +68,7 @@ pub async fn Connection::open(ClientConfig) -> Self raise RedisError
 pub async fn Connection::pipeline(Self, Array[Array[String]]) -> Array[RespValue] raise RedisError
 pub async fn Connection::publish(Self, String, String) -> Int64 raise RedisError
 pub async fn Connection::read_pub_message(Self) -> (String, String) raise RedisError
-pub async fn Connection::scan(Self, String, match_pattern? : String, count? : Int) -> (String, Array[String]) raise RedisError
+pub async fn Connection::scan(Self, String, match_pattern? : String, count? : Int32) -> (String, Array[String]) raise RedisError
 pub async fn Connection::script_load(Self, String) -> String raise RedisError
 pub async fn Connection::set(Self, String, String) -> Unit raise RedisError
 pub async fn Connection::set_nx_px(Self, String, String, Int64) -> Bool raise RedisError
@@ -77,27 +78,28 @@ pub async fn Connection::xack(Self, String, String, String) -> Int64 raise Redis
 pub async fn Connection::xadd(Self, String, Array[String]) -> String raise RedisError
 pub async fn Connection::xautoclaim(Self, String, String, String, Int64) -> Array[XReadGroupEntry] raise RedisError
 pub async fn Connection::xgroup_create_mkstream(Self, String, String) -> Unit raise RedisError
-pub async fn Connection::xreadgroup(Self, String, String, String, count~ : Int, block_ms~ : Int) -> Array[XReadGroupEntry] raise RedisError
+pub async fn Connection::xreadgroup(Self, String, String, String, count~ : Int32, block_ms~ : Int32) -> Array[XReadGroupEntry] raise RedisError
 pub async fn Connection::zadd(Self, String, Int64, String) -> Int64 raise RedisError
-pub async fn Connection::zpopmin(Self, String, Int) -> Array[String] raise RedisError
+pub async fn Connection::zpopmin(Self, String, Int32) -> Array[String] raise RedisError
 pub async fn Connection::zrangebyscore(Self, String, String, String) -> Array[String] raise RedisError
 pub async fn Connection::zrem(Self, String, String) -> Int64 raise RedisError
 
 pub enum DecodeResult {
-  Complete(RespValue, Int)
+  Complete(RespValue, Int32)
   Incomplete
 }
 
 pub struct Pool {
   config : ClientConfig
-  max_size : Int
+  max_size : Int32
   available : @aqueue.Queue[Connection]
-  mut live : Int
+  mut live : Int32
 }
 pub async fn Pool::acquire(Self) -> Connection raise RedisError
-pub async fn Pool::new(ClientConfig, Int) -> Self raise RedisError
+pub async fn Pool::new(ClientConfig, Int32) -> Self raise RedisError
 pub async fn[T] Pool::with_conn(Self, async (Connection) -> T) -> T
 
+#derive(Eq, @debug.Debug)
 pub(all) enum RespValue {
   SimpleStr(String)
   SimpleErr(String)
@@ -111,7 +113,7 @@ pub(all) enum RespValue {
   Map(Array[RespValue])
   Set(Array[RespValue])
   Push(Array[RespValue])
-} derive(Eq, @debug.Debug)
+}
 pub fn RespValue::as_array(Self) -> Array[Self] raise RedisError
 pub fn RespValue::as_bool(Self) -> Bool raise RedisError
 pub fn RespValue::as_double(Self) -> Double raise RedisError
@@ -126,10 +128,11 @@ pub struct ScriptShas {
 }
 pub fn ScriptShas::create(String, String) -> Self
 
+#derive(@debug.Debug)
 pub struct XReadGroupEntry {
   stream_id : String
   fields : Array[String]
-} derive(@debug.Debug)
+}
 
 // Type aliases
 

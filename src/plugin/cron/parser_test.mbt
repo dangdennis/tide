@@ -46,7 +46,9 @@ test "parse range 1-5 in dow" {
 
 ///|
 test "parse invalid expression raises" {
-  let result = try? @cron.CronExpr::parse("not a cron")
+  let result = Result::Ok(@cron.CronExpr::parse("not a cron")) catch {
+    e => Err(e)
+  }
   assert_true(result is Err(_))
 }
 

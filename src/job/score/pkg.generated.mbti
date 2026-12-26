@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dangdennis/tide/src/job/score"
 
 // Values
@@ -13,4 +13,3 @@ pub let priority_epoch : Int64
 // Type aliases
 
 // Traits
-

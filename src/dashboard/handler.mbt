@@ -15,8 +15,8 @@
 /// Start the HTTP server.  Blocks until an error occurs.
 pub async fn serve(
   engine : @engine.RedisEngine,
-  queues : Map[String, Int],
-  port : Int,
+  queues : Map[String, Int32],
+  port : Int32,
 ) -> Unit raise Error {
   let addr = @socket.Addr::parse("0.0.0.0:\{port}")
   let server = @http.Server(addr)
@@ -40,7 +40,7 @@ pub async fn serve(
 async fn route(
   engine : @engine.RedisEngine,
   pool : @redis.Pool,
-  queues : Map[String, Int],
+  queues : Map[String, Int32],
   req : @http.Request,
   conn : @http.ServerConnection,
 ) -> Unit raise Error {
@@ -93,7 +93,7 @@ async fn route(
 ///|
 async fn handle_queues(
   pool : @redis.Pool,
-  queues : Map[String, Int],
+  queues : Map[String, Int32],
   conn : @http.ServerConnection,
 ) -> Unit raise Error {
   let parts : Array[String] = []
@@ -113,10 +113,10 @@ async fn handle_list_jobs(
   let params = parse_query(query)
   let queue = params.get("queue").unwrap_or("default")
   let state = params.get("state").unwrap_or("available")
-  let limit = @string.parse_int(params.get("limit").unwrap_or("50"), base=10) catch {
+  let limit = @string.parse_int(params.get("limit").unwrap_or("50"), radix=10) catch {
     _ => 50
   }
-  let offset = @string.parse_int(params.get("offset").unwrap_or("0"), base=10) catch {
+  let offset = @string.parse_int(params.get("offset").unwrap_or("0"), radix=10) catch {
     _ => 0
   }
   let jobs = list_jobs(pool, queue, state, limit, offset)
@@ -178,7 +178,7 @@ fn queue_stats_to_json(s : QueueStats) -> String {
 
 ///|
 fn job_to_json(j : @job.Job) -> String {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   buf.write_string("{")
   buf.write_string("\"id\":\{json_str(j.id)},")
   buf.write_string("\"queue\":\{json_str(j.queue)},")

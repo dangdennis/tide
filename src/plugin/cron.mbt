@@ -20,7 +20,7 @@ pub fn CronEntry::new(
   queue : String,
   worker : String,
 ) -> CronEntry {
-  { schedule, queue, worker, args: "{}" }
+  { schedule, queue, worker, args: "{}", }
 }
 
 ///|

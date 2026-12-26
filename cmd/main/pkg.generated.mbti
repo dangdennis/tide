@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dangdennis/tide/cmd/main"
 
 // Values
@@ -10,4 +10,3 @@ package "dangdennis/tide/cmd/main"
 // Type aliases
 
 // Traits
-

@@ -8,7 +8,7 @@ pub async fn execute(
   engine : @engine.RedisEngine,
   workers : Map[String, async (@job.Job) -> @worker.PerformResult raise Error],
   fetched : @job.FetchedJob,
-  timeout_ms? : Int = 30000,
+  timeout_ms~ : Int32 = 30000,
 ) -> Unit raise @engine.EngineError {
   let job = fetched.job
   let worker_fn = match workers.get(job.worker) {
@@ -18,9 +18,11 @@ pub async fn execute(
     }
     Some(f) => f
   }
-  let result = try? @async.with_timeout_opt(timeout_ms, async fn() {
-    worker_fn(job)
-  })
+  let result = Result::Ok(
+    @async.with_timeout_opt(timeout_ms, async fn() { worker_fn(job) }),
+  ) catch {
+    e => Err(e)
+  }
   match result {
     Err(e) =>
       if job.attempt + 1 < job.max_attempts {
@@ -48,7 +50,7 @@ pub async fn execute(
     Ok(Some(@worker.PerformResult::Snooze(secs))) =>
       engine.snooze_job(
         fetched,
-        scheduled_at=@async.now() + Int64::from_int(secs) * 1000L,
+        scheduled_at=@async.now() + secs.to_int64() * 1000L,
       )
     Ok(Some(@worker.PerformResult::Discard(_reason))) =>
       engine.discard_job(fetched)
