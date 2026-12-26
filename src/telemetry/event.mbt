@@ -18,6 +18,7 @@
 
 ///|
 /// Metadata attached to every telemetry event.
+#derive(Debug)
 pub(all) struct JobEventPayload {
   /// The job being executed.
   job : @job.Job
@@ -28,9 +29,10 @@ pub(all) struct JobEventPayload {
   duration_ms : Int64
   /// Error or timeout message. Empty for non-exception events.
   error : String
-} derive(Debug)
+}
 
 ///|
+#derive(Debug)
 pub(all) enum TelemetryEvent {
   /// Fired just before the worker function is invoked.
   JobStart(JobEventPayload)
@@ -38,7 +40,7 @@ pub(all) enum TelemetryEvent {
   JobStop(JobEventPayload)
   /// Fired when the worker function raises an error or the job times out.
   JobException(JobEventPayload)
-} derive(Debug)
+}
 
 ///|
 /// Implement this trait to receive telemetry events from the tide executor.
@@ -52,7 +54,7 @@ pub(open) trait Handler {
 ///|
 /// Build a JobStart payload.
 pub fn job_start_payload(job : @job.Job, started_at : Int64) -> JobEventPayload {
-  { job, started_at, duration_ms: 0L, error: "" }
+  { job, started_at, duration_ms: 0L, error: "", }
 }
 
 ///|
@@ -61,7 +63,7 @@ pub fn job_stop_payload(
   payload : JobEventPayload,
   now : Int64,
 ) -> JobEventPayload {
-  { ..payload, duration_ms: now - payload.started_at }
+  { ..payload, duration_ms: now - payload.started_at, }
 }
 
 ///|
@@ -71,5 +73,5 @@ pub fn job_exception_payload(
   now : Int64,
   error : String,
 ) -> JobEventPayload {
-  { ..payload, duration_ms: now - payload.started_at, error }
+  { ..payload, duration_ms: now - payload.started_at, error, }
 }

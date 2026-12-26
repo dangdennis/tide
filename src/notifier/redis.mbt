@@ -43,7 +43,7 @@ pub fn RedisNotifier::new(
   config : @redis.ClientConfig,
   channel : String,
 ) -> RedisNotifier {
-  { config, channel, cancelled: Ref(Map([])), cancelled_ids: [] }
+  { config, channel, cancelled: Ref(Map([])), cancelled_ids: [], }
 }
 
 ///|
@@ -125,9 +125,11 @@ pub async fn RedisNotifier::listen(
   }
   while !is_stopped() {
     // Use a 1 s read timeout so we can check is_stopped periodically.
-    let result = try? @async.with_timeout_opt(1000, async fn() {
-      conn.read_pub_message()
-    })
+    let result = Result::Ok(
+      @async.with_timeout_opt(1000, async fn() { conn.read_pub_message() }),
+    ) catch {
+      e => Err(e)
+    }
     match result {
       Ok(None) => () // timeout; loop and re-check is_stopped
       Ok(Some((_, job_id))) => self.mark_cancelled(job_id)

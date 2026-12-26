@@ -96,17 +96,19 @@ pub async fn drain_queue(
   engine : SandboxEngine,
   workers : Map[String, async (@job.Job) -> @worker.PerformResult raise Error],
   queue : String,
-) -> Int raise @engine.EngineError {
+) -> Int32 raise @engine.EngineError {
   let fetched = engine.fetch_jobs(queue~, limit=10000)
   let mut count = 0
   for f in fetched {
-    let result = try? perform_inline(workers, f.job)
+    let result = Result::Ok(perform_inline(workers, f.job)) catch {
+      e => Err(e)
+    }
     match result {
       Ok(@worker.PerformResult::Ok) => engine.complete_job(f)
       Ok(@worker.PerformResult::Snooze(secs)) =>
         engine.snooze_job(
           f,
-          scheduled_at=@async.now() + Int64::from_int(secs) * 1000L,
+          scheduled_at=@async.now() + secs.to_int64() * 1000L,
         )
       Ok(@worker.PerformResult::Discard(_reason)) => engine.discard_job(f)
       Err(e) => engine.error_job(f, error_msg="\{e}", next_scheduled_at=None)

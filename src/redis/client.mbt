@@ -6,19 +6,20 @@
 // bypass the per-command deadline.
 
 ///|
+#derive(Debug)
 pub struct ClientConfig {
   host : String
-  port : Int
+  port : Int32
   password : String?
-  db : Int
+  db : Int32
   // Robustness knobs (all have sensible defaults via `default()`):
-  connect_timeout_ms : Int // 0 disables the connect deadline
-  command_timeout_ms : Int // 0 disables the per-command deadline
-  max_retries : Int // extra connect attempts after the first
-  retry_base_delay_ms : Int // backoff base; doubles each retry
-  retry_max_delay_ms : Int // backoff cap
+  connect_timeout_ms : Int32 // 0 disables the connect deadline
+  command_timeout_ms : Int32 // 0 disables the per-command deadline
+  max_retries : Int32 // extra connect attempts after the first
+  retry_base_delay_ms : Int32 // backoff base; doubles each retry
+  retry_max_delay_ms : Int32 // backoff cap
   enable_resp3 : Bool // negotiate HELLO 3, falling back to RESP2
-} derive(Debug)
+}
 
 ///|
 pub fn ClientConfig::default() -> ClientConfig {
@@ -71,7 +72,7 @@ pub fn ClientConfig::from_url(url : String) -> ClientConfig raise RedisError {
     host = host_part
   }
   // Preserve robustness defaults; only the parsed connection fields are set.
-  { ..ClientConfig::default(), host, port, password, db }
+  { ..ClientConfig::default(), host, port, password, db, }
 }
 
 // A single Redis connection.
@@ -81,7 +82,7 @@ pub struct Connection {
   mut socket : @socket.Tcp
   config : ClientConfig
   mut recv : Bytes // raw, binary-safe receive buffer
-  mut recv_start : Int // cursor: bytes before this have been consumed
+  mut recv_start : Int32 // cursor: bytes before this have been consumed
   mut closed : Bool // set when the transport is known to be dead/suspect
   mut resp3 : Bool // whether HELLO 3 was negotiated
 }
@@ -109,9 +110,7 @@ async fn connect_socket(config : ClientConfig) -> @socket.Tcp raise RedisError {
     match result {
       Some(s) => return s
       None => {
-        @async.sleep(backoff_ms(config, attempt)) catch {
-          _ => ()
-        }
+        @async.sleep(backoff_ms(config, attempt))
         attempt = attempt + 1
       }
     }
@@ -154,7 +153,7 @@ async fn connect_once(
 
 ///|
 /// Exponential backoff delay for connect retry `attempt` (0-based), capped.
-fn backoff_ms(config : ClientConfig, attempt : Int) -> Int {
+fn backoff_ms(config : ClientConfig, attempt : Int32) -> Int32 {
   let mut delay = config.retry_base_delay_ms
   let mut i = 0
   while i < attempt {
@@ -307,7 +306,7 @@ pub async fn Connection::pipeline(
   }
   self.write_frame(buf)
   let read_all = async fn() {
-    let results : Array[RespValue] = Array::new(capacity=cmds.length())
+    let results : Array[RespValue] = Array(capacity=cmds.length())
     for _ in cmds {
       results.push(self.recv_response())
     }
@@ -337,13 +336,12 @@ async fn Connection::recv_response(
 ) -> RespValue raise RedisError {
   while true {
     if self.recv_start < self.recv.length() {
-      let result = decode_resp_bytes(self.recv, self.recv_start) catch {
-        e => {
-          // A protocol error desynchronises the stream; mark the connection
-          // suspect so the pool discards it rather than reusing it.
+      let result = {
+        // A protocol error desynchronises the stream.
+        errdefer {
           self.closed = true
-          raise e
         }
+        decode_resp_bytes(self.recv, self.recv_start)
       }
       match result {
         Complete(value, next) => {
@@ -366,8 +364,10 @@ async fn Connection::recv_response(
       }
       Some(bytes) => {
         // Compact: keep only the unconsumed tail, then append the new chunk.
-        let buf = @buffer.from_bytes(self.recv.view(start=self.recv_start))
-        buf.write_bytes(bytes.view())
+        let buf = @buffer.from_bytes(
+          self.recv.exact_view(start=self.recv_start),
+        )
+        buf.write_bytesview(bytes.exact_view())
         self.recv = buf.to_bytes()
         self.recv_start = 0
       }
@@ -497,7 +497,7 @@ pub async fn Connection::zrem(
 pub async fn Connection::zpopmin(
   self : Connection,
   key : String,
-  count : Int,
+  count : Int32,
 ) -> Array[String] raise RedisError {
   let arr = self.command(["ZPOPMIN", key, count.to_string()]).as_array()
   if arr.is_empty() {
@@ -506,7 +506,7 @@ pub async fn Connection::zpopmin(
   // RESP3 wraps each (member, score) pair in a nested array; RESP2 is flat.
   match arr[0] {
     Array(_) | Push(_) => {
-      let result : Array[String] = Array::new(capacity=arr.length() * 2)
+      let result : Array[String] = Array(capacity=arr.length() * 2)
       for item in arr {
         for v in item.as_array() {
           result.push(v.as_string() catch { _ => "" })
@@ -561,10 +561,11 @@ pub async fn Connection::xgroup_create_mkstream(
 }
 
 ///|
+#derive(Debug)
 pub struct XReadGroupEntry {
   stream_id : String
   fields : Array[String]
-} derive(Debug)
+}
 
 ///|
 pub async fn Connection::xreadgroup(
@@ -572,8 +573,8 @@ pub async fn Connection::xreadgroup(
   group : String,
   consumer : String,
   stream_key : String,
-  count~ : Int,
-  block_ms~ : Int,
+  count~ : Int32,
+  block_ms~ : Int32,
 ) -> Array[XReadGroupEntry] raise RedisError {
   // XREADGROUP BLOCK blocks server-side for up to block_ms, which may exceed
   // command_timeout_ms — so it goes through the deadline-free path.
@@ -729,8 +730,8 @@ fn extract_pub_message(resp : RespValue) -> (String, String)? {
 pub async fn Connection::scan(
   self : Connection,
   cursor : String,
-  match_pattern? : String = "*",
-  count? : Int = 100,
+  match_pattern~ : String = "*",
+  count~ : Int32 = 100,
 ) -> (String, Array[String]) raise RedisError {
   let resp = self.command([
     "SCAN",
@@ -796,7 +797,7 @@ fn parse_stream_entries(
     let fields = pair[1]
       .as_array()
       .map(fn(v) { v.as_string() catch { _ => "" } })
-    result.push({ stream_id, fields })
+    result.push({ stream_id, fields, })
   }
   result
 }

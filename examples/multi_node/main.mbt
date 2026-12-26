@@ -72,7 +72,7 @@ async fn main {
     lifeline_rescue_after_ms: 5000L,
     workers: Map([]),
   }
-  let beta_config : @tide.Config = { ..alpha_config, workers: Map([]) } // separate map — prevents alpha.register from affecting beta
+  let beta_config : @tide.Config = { ..alpha_config, workers: Map([]), } // separate map — prevents alpha.register from affecting beta
 
   let alpha = @tide.Instance::start(alpha_config) catch {
     e => {
@@ -92,11 +92,11 @@ async fn main {
 
   // ── Shared counters ───────────────────────────────────────────────────────
 
-  let alpha_done : Ref[Int] = Ref(0)
-  let beta_done : Ref[Int] = Ref(0)
-  let cancel_executed : Ref[Int] = Ref(0) // must stay 0 through Proof 3
-  let phase_total : Ref[Int] = Ref(0)
-  let phase_finished : Ref[Int] = Ref(0)
+  let alpha_done : Ref[Int32] = Ref(0)
+  let beta_done : Ref[Int32] = Ref(0)
+  let cancel_executed : Ref[Int32] = Ref(0) // must stay 0 through Proof 3
+  let phase_total : Ref[Int32] = Ref(0)
+  let phase_finished : Ref[Int32] = Ref(0)
   let phase_done = @cond_var.Cond()
 
   // ── Register workers ─────────────────────────────────────────────────────

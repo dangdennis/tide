@@ -29,7 +29,7 @@ pub fn RedisPeer::new(
   name : String,
   node_id : String,
 ) -> RedisPeer {
-  { pool, name, node_id, leader: Ref(false) }
+  { pool, name, node_id, leader: Ref(false), }
 }
 
 ///|

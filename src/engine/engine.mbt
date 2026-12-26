@@ -13,7 +13,7 @@ pub(open) trait Engine {
 
   // Move up to `limit` jobs from the available sorted set into the delivery
   // stream (move_to_stream.lua), then claim them via XREADGROUP.
-  async fn fetch_jobs(Self, queue~ : String, limit~ : Int) -> Array[
+  async fn fetch_jobs(Self, queue~ : String, limit~ : Int32) -> Array[
     @job.FetchedJob,
   ] raise EngineError
 
@@ -44,7 +44,7 @@ pub(open) trait Engine {
 
   // Delete job hashes + sorted-set entries older than `older_than_ms`.
   // Returns count of pruned jobs.
-  async fn prune_jobs(Self, queue~ : String, older_than_ms~ : Int64) -> Int raise EngineError
+  async fn prune_jobs(Self, queue~ : String, older_than_ms~ : Int64) -> Int32 raise EngineError
 
   // XGROUP CREATE MKSTREAM — idempotent; call once per queue at startup.
   async fn ensure_stream_group(Self, queue~ : String) -> Unit raise EngineError
@@ -69,15 +69,16 @@ pub(open) trait Engine {
 
   // Re-enqueue discarded or cancelled jobs in `queue` that carry `tag`.
   // Returns the number of jobs re-enqueued.
-  async fn retry_jobs_by_tag(Self, queue~ : String, tag~ : String) -> Int raise EngineError
+  async fn retry_jobs_by_tag(Self, queue~ : String, tag~ : String) -> Int32 raise EngineError
 }
 
 ///|
 /// Result of an atomic unique-job insertion attempt.
+#derive(Debug)
 pub(all) enum UniqueInsertResult {
   Inserted(@job.Job)
   AlreadyExists
-} derive(Debug)
+}
 
 ///|
 pub suberror EngineError {

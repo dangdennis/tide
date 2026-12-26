@@ -15,7 +15,7 @@ version = "0.1.0"
 
 preferred_target = "native"
 
-supported_targets = ["native"]
+supported_targets = [ "native" ]
 
 readme = "README.mbt.md"
 
@@ -28,7 +28,7 @@ keywords = [ ]
 description = ""
 
 import {
-  "moonbitlang/async@0.19.1",
-  "moonbit-community/postgres@0.0.6",
-  "moonbit-community/sqlite3@0.1.5",
+  "moonbitlang/async@0.22.11",
+  "moonbit-community/postgres@0.1.4",
+  "moonbit-community/sqlite3@0.2.5",
 }

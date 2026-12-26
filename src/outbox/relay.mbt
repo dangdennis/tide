@@ -31,9 +31,9 @@ pub struct Relay[C] {
   /// Long-lived database connection used for all poll-cycle queries.
   conn : C
   /// How long to sleep (ms) when the outbox is empty.
-  poll_ms : Int
+  poll_ms : Int32
   /// Maximum rows to claim per poll cycle.
-  batch_size : Int
+  batch_size : Int32
   /// DB-specific SELECT … LIMIT ? statement.
   claim_sql : String
   /// DB-specific DELETE … WHERE id = ? statement.
@@ -46,10 +46,10 @@ pub fn[C] Relay::new(
   conn : C,
   claim_sql : String,
   delete_sql : String,
-  poll_ms? : Int = 500,
-  batch_size? : Int = 100,
+  poll_ms~ : Int32 = 500,
+  batch_size~ : Int32 = 100,
 ) -> Relay[C] {
-  { instance, conn, poll_ms, batch_size, claim_sql, delete_sql }
+  { instance, conn, poll_ms, batch_size, claim_sql, delete_sql, }
 }
 
 // ── Main loop ─────────────────────────────────────────────────────────────────
@@ -78,11 +78,7 @@ pub async fn[C : DbConn] Relay::run(self : Relay[C]) -> Unit raise OutboxError {
     }
     // Sleep only when the outbox was empty; drain continuously otherwise.
     if row_count == 0 {
-      try @async.sleep(self.poll_ms) catch {
-        _ => ()
-      } noraise {
-        _ => ()
-      }
+      @async.sleep(self.poll_ms)
     }
   }
 }
@@ -118,7 +114,7 @@ fn parse_outbox_row(row : Row) -> OutboxRow {
     Some(Integer(t)) => Some(t)
     None => None
   }
-  { id, queue, worker, args, tags, priority, max_attempts, scheduled_at }
+  { id, queue, worker, args, tags, priority, max_attempts, scheduled_at, }
 }
 
 ///|
@@ -139,7 +135,7 @@ fn outbox_row_to_job(r : OutboxRow) -> @job.Job {
 // ── Column helpers ────────────────────────────────────────────────────────────
 
 ///|
-fn col_text(vals : Array[DbValue], i : Int) -> String {
+fn col_text(vals : Array[DbValue], i : Int32) -> String {
   match vals.get(i) {
     Some(Text(s)) => s
     _ => ""
@@ -147,7 +143,7 @@ fn col_text(vals : Array[DbValue], i : Int) -> String {
 }
 
 ///|
-fn col_int64(vals : Array[DbValue], i : Int) -> Int64 {
+fn col_int64(vals : Array[DbValue], i : Int32) -> Int64 {
   match vals.get(i) {
     Some(Integer(n)) => n
     Some(Text(s)) => parse_int64_or_zero(s)
@@ -157,7 +153,7 @@ fn col_int64(vals : Array[DbValue], i : Int) -> Int64 {
 
 ///|
 fn parse_int64_or_zero(s : String) -> Int64 {
-  @string.parse_int64(s, base=10) catch {
+  @string.parse_int64(s, radix=10) catch {
     _ => 0L
   }
 }

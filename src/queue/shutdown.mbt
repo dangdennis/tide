@@ -10,7 +10,7 @@ pub(all) struct ShutdownSignal {
 
 ///|
 pub fn ShutdownSignal::new() -> ShutdownSignal {
-  { cond: @cond_var.Cond(), stopped: Ref(false) }
+  { cond: @cond_var.Cond(), stopped: Ref(false), }
 }
 
 // Blocks until send() is called. Safe to call before send() (will block),

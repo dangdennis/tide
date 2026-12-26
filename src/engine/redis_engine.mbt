@@ -16,7 +16,7 @@ pub struct RedisEngine {
 ///|
 pub async fn RedisEngine::new(
   config : @redis.ClientConfig,
-  pool_size : Int,
+  pool_size : Int32,
 ) -> RedisEngine raise EngineError {
   let pool = @redis.Pool::new(config, pool_size) catch {
     e => raise EngineError::RedisFailure("\{e}")
@@ -64,7 +64,7 @@ pub async fn RedisEngine::insert_job(
   let now = now_ms()
   let id = generate_job_id()
   let scheduled_at = if job.scheduled_at == 0L { now } else { job.scheduled_at }
-  let job = { ..job, id, inserted_at: now, scheduled_at }
+  let job = { ..job, id, inserted_at: now, scheduled_at, }
   let score = job.sorted_set_score()
   self.pool.with_conn(async fn(conn) {
     let _ = conn.hset(job_hash_key(id), job.to_hash_fields())
@@ -91,7 +91,7 @@ pub async fn RedisEngine::insert_all(
 pub async fn RedisEngine::fetch_jobs(
   self : RedisEngine,
   queue~ : String,
-  limit~ : Int,
+  limit~ : Int32,
 ) -> Array[@job.FetchedJob] raise EngineError {
   let avail_key = available_key(queue)
   let strm_key = stream_key(queue)
@@ -190,7 +190,7 @@ pub async fn RedisEngine::error_job(
           "errors",
           new_errors,
         ])
-        let score = @score.compute(Int64::from_int(job.priority), scheduled_at)
+        let score = @score.compute(job.priority.to_int64(), scheduled_at)
         let _ = conn.zadd(available_key(job.queue), score, job.id)
       }
       None => {
@@ -296,7 +296,7 @@ pub async fn RedisEngine::retry_job(
     None => raise EngineError::JobNotFound(id)
     Some(j) => j
   }
-  let score = @score.compute(Int64::from_int(job.priority), now)
+  let score = @score.compute(job.priority.to_int64(), now)
   self.pool.with_conn(async fn(conn) {
     let _ = conn.hset(job_hash_key(id), [
       "state",
@@ -315,7 +315,7 @@ pub async fn RedisEngine::prune_jobs(
   self : RedisEngine,
   queue~ : String,
   older_than_ms~ : Int64,
-) -> Int raise EngineError {
+) -> Int32 raise EngineError {
   let cutoff = now_ms() - older_than_ms
   self.pool.with_conn(async fn(conn) {
     let mut pruned = 0
@@ -347,7 +347,7 @@ pub async fn RedisEngine::prune_jobs(
         }
         let ts = match find_field(pairs, ts_field) {
           None => 0L
-          Some(s) => @string.parse_int64(s, base=10) catch { _ => 0L }
+          Some(s) => @string.parse_int64(s, radix=10) catch { _ => 0L }
         }
         if ts > 0L && ts < cutoff {
           let _ = conn.del(key)
@@ -373,7 +373,7 @@ pub async fn RedisEngine::prune_jobs(
 pub async fn RedisEngine::stage_scheduled_jobs(
   self : RedisEngine,
   queue~ : String,
-) -> Int raise EngineError {
+) -> Int32 raise EngineError {
   let now = now_ms()
   self.pool.with_conn(async fn(conn) {
     let ids = conn.zrangebyscore(scheduled_key(queue), "0", now.to_string())
@@ -409,7 +409,7 @@ pub async fn RedisEngine::reclaim_jobs(
   self : RedisEngine,
   queue~ : String,
   rescue_after_ms~ : Int64,
-) -> Int raise EngineError {
+) -> Int32 raise EngineError {
   let node_id = self.node_id
   self.pool.with_conn(async fn(conn) {
     let entries = conn.xautoclaim(
@@ -507,7 +507,7 @@ pub async fn RedisEngine::insert_unique_job(
   let now = now_ms()
   let id = generate_job_id()
   let scheduled_at = if job.scheduled_at == 0L { now } else { job.scheduled_at }
-  let job = { ..job, id, inserted_at: now, scheduled_at }
+  let job = { ..job, id, inserted_at: now, scheduled_at, }
   let score = job.sorted_set_score()
   let hash_key = job_hash_key(id)
   let avail_key = available_key(job.queue)
@@ -596,7 +596,7 @@ pub async fn RedisEngine::retry_jobs_by_tag(
   self : RedisEngine,
   queue~ : String,
   tag~ : String,
-) -> Int raise EngineError {
+) -> Int32 raise EngineError {
   let now = now_ms()
   self.pool.with_conn(async fn(conn) {
     let mut count = 0
@@ -620,7 +620,7 @@ pub async fn RedisEngine::retry_jobs_by_tag(
           _ => false
         }
         guard is_retryable else { continue }
-        let score = @score.compute(Int64::from_int(job.priority), now)
+        let score = @score.compute(job.priority.to_int64(), now)
         let _ = conn.hset(job_hash_key(job.id), [
           "state",
           @job.JobState::Available.to_string(),
@@ -711,7 +711,7 @@ fn generate_job_id() -> String {
 }
 
 ///|
-extern "C" fn getpid() -> Int = "getpid"
+extern "C" fn getpid() -> Int32 = "getpid"
 
 ///|
 fn generate_node_id() -> String {

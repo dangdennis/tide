@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dangdennis/tide/src/telemetry"
 
 import {
@@ -16,18 +16,20 @@ pub fn job_stop_payload(JobEventPayload, Int64) -> JobEventPayload
 // Errors
 
 // Types and methods
+#derive(@debug.Debug)
 pub(all) struct JobEventPayload {
   job : @job.Job
   started_at : Int64
   duration_ms : Int64
   error : String
-} derive(@debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub(all) enum TelemetryEvent {
   JobStart(JobEventPayload)
   JobStop(JobEventPayload)
   JobException(JobEventPayload)
-} derive(@debug.Debug)
+}
 
 // Type aliases
 
@@ -35,4 +37,3 @@ pub(all) enum TelemetryEvent {
 pub(open) trait Handler {
   fn handle(Self, TelemetryEvent) -> Unit
 }
-

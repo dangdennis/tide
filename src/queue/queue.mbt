@@ -7,8 +7,8 @@ pub(all) struct QueueRunner {
   engine : @engine.RedisEngine
   workers : Map[String, async (@job.Job) -> @worker.PerformResult raise Error]
   queue : String
-  concurrency : Int
-  timeout_ms : Int
+  concurrency : Int32
+  timeout_ms : Int32
   shutdown : ShutdownSignal
   // Semaphore sized to concurrency: acquire before dispatch, release on completion.
   // Prevents more than `concurrency` jobs from executing simultaneously.
@@ -20,8 +20,8 @@ pub fn QueueRunner::new(
   engine : @engine.RedisEngine,
   workers : Map[String, async (@job.Job) -> @worker.PerformResult raise Error],
   queue : String,
-  concurrency : Int,
-  timeout_ms : Int,
+  concurrency : Int32,
+  timeout_ms : Int32,
   shutdown : ShutdownSignal,
 ) -> QueueRunner {
   {

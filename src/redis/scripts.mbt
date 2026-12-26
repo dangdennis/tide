@@ -73,5 +73,5 @@ pub fn ScriptShas::create(
   move_to_stream : String,
   unique_insert : String,
 ) -> ScriptShas {
-  { move_to_stream, unique_insert }
+  { move_to_stream, unique_insert, }
 }

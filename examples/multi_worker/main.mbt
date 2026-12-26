@@ -23,7 +23,7 @@ async fn main {
   let scheduled = 2
   let total = immediate + scheduled
 
-  let remaining : Ref[Int] = Ref(total)
+  let remaining : Ref[Int32] = Ref(total)
   let all_done = @cond_var.Cond()
 
   // ── Configure three queues ───────────────────────────────────────────────

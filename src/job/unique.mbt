@@ -21,7 +21,7 @@ pub(all) struct UniqueConfig {
 ///|
 /// Create a UniqueConfig with the default field set (queue + worker + args).
 pub fn UniqueConfig::new(period_ms : Int64) -> UniqueConfig {
-  { period_ms, fields: ["queue", "worker", "args"] }
+  { period_ms, fields: ["queue", "worker", "args"], }
 }
 
 ///|

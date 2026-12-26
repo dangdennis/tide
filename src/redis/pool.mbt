@@ -8,20 +8,20 @@
 ///|
 pub struct Pool {
   config : ClientConfig
-  max_size : Int
+  max_size : Int32
   available : @async.Queue[Connection]
-  mut live : Int // connections owned by the pool (idle in queue + borrowed out)
+  mut live : Int32 // connections owned by the pool (idle in queue + borrowed out)
 }
 
 ///|
 pub async fn Pool::new(
   config : ClientConfig,
-  size : Int,
+  size : Int32,
 ) -> Pool raise RedisError {
   let available : @async.Queue[Connection] = @async.Queue(
     kind=@aqueue.Blocking(size),
   )
-  let pool : Pool = { config, max_size: size, available, live: 0 }
+  let pool : Pool = { config, max_size: size, available, live: 0, }
   // Pre-open the connections (fail fast at startup if Redis is unreachable,
   // matching prior behaviour). Runtime failures are healed lazily by `acquire`.
   for _ in 0..<size {
@@ -52,12 +52,10 @@ pub async fn Pool::acquire(self : Pool) -> Connection raise RedisError {
   //    borrowers (cooperative scheduler) observe the reservation.
   if self.live < self.max_size {
     self.live = self.live + 1
-    return Connection::open(self.config) catch {
-      e => {
-        self.live = self.live - 1
-        raise e
-      }
+    errdefer {
+      self.live = self.live - 1
     }
+    return Connection::open(self.config)
   }
   // 3. At capacity: wait for a returned connection.
   let conn = self.available.get() catch { _ => raise RedisError::PoolExhausted }
@@ -71,13 +69,10 @@ async fn Pool::ensure_open(
   conn : Connection,
 ) -> Connection raise RedisError {
   if conn.closed {
-    conn.reopen() catch {
-      e => {
-        // Could not heal it; it no longer counts toward the live set.
-        self.live = self.live - 1
-        raise e
-      }
+    errdefer {
+      self.live = self.live - 1
     }
+    conn.reopen()
   }
   conn
 }
@@ -94,23 +89,15 @@ pub async fn[T] Pool::with_conn(
   f : async (Connection) -> T raise Error,
 ) -> T raise Error {
   let conn = self.acquire()
-  try {
-    let v = f(conn)
-    self.release(conn)
-    v
-  } catch {
-    e => {
-      if conn.closed {
-        // Transport is dead: discard so a fresh one is opened on next acquire.
-        conn.close()
-        self.live = self.live - 1
-      } else {
-        // Connection is still usable; return it to the pool.
-        self.release(conn)
-      }
-      raise e
-    }
-  }
+  errdefer (if conn.closed {
+    conn.close()
+    self.live = self.live - 1
+  } else {
+    @async.protect_from_cancel(async fn() { self.release(conn) })
+  })
+  let v = f(conn)
+  self.release(conn)
+  v
 }
 
 ///|

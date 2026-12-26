@@ -7,7 +7,7 @@
 let pool_test_url = "redis://127.0.0.1:6379"
 
 ///|
-async fn make_pool(size : Int) -> Pool raise RedisError {
+async fn make_pool(size : Int32) -> Pool raise RedisError {
   Pool::new(ClientConfig::from_url(pool_test_url), size)
 }
 

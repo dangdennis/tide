@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dangdennis/tide/src/peer"
 
 import {
@@ -32,4 +32,3 @@ pub async fn RedisPeer::tick(Self) -> Unit
 // Type aliases
 
 // Traits
-

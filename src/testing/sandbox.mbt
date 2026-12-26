@@ -21,12 +21,12 @@ pub struct SandboxEngine {
   /// Active unique-key lock → expiry epoch ms.
   unique_keys : Map[String, Int64]
   /// Monotonic counter for id generation.
-  counter : Ref[Int]
+  counter : Ref[Int32]
 }
 
 ///|
 pub fn SandboxEngine::new() -> SandboxEngine {
-  { jobs: Map([]), queues: Map([]), unique_keys: Map([]), counter: Ref(0) }
+  { jobs: Map([]), queues: Map([]), unique_keys: Map([]), counter: Ref(0), }
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -78,7 +78,7 @@ fn SandboxEngine::dequeue(
 ///|
 fn make_inserted(job : @job.Job, id : String, now : Int64) -> @job.Job {
   let scheduled_at = if job.scheduled_at > 0L { job.scheduled_at } else { now }
-  { ..job, id, inserted_at: now, scheduled_at }
+  { ..job, id, inserted_at: now, scheduled_at, }
 }
 
 // ── Engine trait implementation ───────────────────────────────────────────────
@@ -110,7 +110,7 @@ pub impl @engine.Engine for SandboxEngine with fn insert_all(self, jobs) -> Arra
 pub impl @engine.Engine for SandboxEngine with fn fetch_jobs(
   self,
   queue~ : String,
-  limit~ : Int,
+  limit~ : Int32,
 ) -> Array[@job.FetchedJob] raise @engine.EngineError {
   let available = self.queue_list(queue)
   let take = if available.length() < limit { available.length() } else { limit }
@@ -123,7 +123,7 @@ pub impl @engine.Engine for SandboxEngine with fn fetch_jobs(
       None => ()
       Some(job) => {
         let now = @async.now()
-        let updated = { ..job, state: @job.Executing, attempted_at: Some(now) }
+        let updated = { ..job, state: @job.Executing, attempted_at: Some(now), }
         self.jobs[id] = updated
         result.push(@job.FetchedJob::new(updated, id))
       }
@@ -201,7 +201,7 @@ pub impl @engine.Engine for SandboxEngine with fn snooze_job(
   match self.jobs.get(id) {
     None => ()
     Some(job) => {
-      self.jobs[id] = { ..job, state: @job.Scheduled, scheduled_at }
+      self.jobs[id] = { ..job, state: @job.Scheduled, scheduled_at, }
       // Re-add to available for sandbox simplicity.
       self.queue_list(job.queue).push(id)
     }
@@ -258,7 +258,7 @@ pub impl @engine.Engine for SandboxEngine with fn prune_jobs(
   self,
   queue~ : String,
   older_than_ms~ : Int64,
-) -> Int raise @engine.EngineError {
+) -> Int32 raise @engine.EngineError {
   let cutoff = @async.now() - older_than_ms
   let to_delete : Array[String] = []
   for id, job in self.jobs {
@@ -322,7 +322,7 @@ pub impl @engine.Engine for SandboxEngine with fn cancel_jobs_by_tag(
   let mut ci = 0
   while ci < to_cancel.length() {
     let (id, job) = to_cancel[ci]
-    self.jobs[id] = { ..job, state: @job.Cancelled, cancelled_at: Some(now) }
+    self.jobs[id] = { ..job, state: @job.Cancelled, cancelled_at: Some(now), }
     self.dequeue(queue, id)
     cancelled.push(id)
     ci = ci + 1
@@ -335,7 +335,7 @@ pub impl @engine.Engine for SandboxEngine with fn retry_jobs_by_tag(
   self,
   queue~ : String,
   tag~ : String,
-) -> Int raise @engine.EngineError {
+) -> Int32 raise @engine.EngineError {
   // Collect matching ids first to avoid mutating during iteration.
   let to_retry : Array[(String, @job.Job)] = []
   for id, job in self.jobs {
@@ -394,7 +394,7 @@ pub fn SandboxEngine::jobs_for_queue(
 
 ///|
 /// Total number of jobs stored (all states).
-pub fn SandboxEngine::job_count(self : SandboxEngine) -> Int {
+pub fn SandboxEngine::job_count(self : SandboxEngine) -> Int32 {
   self.jobs.length()
 }
 
@@ -406,4 +406,23 @@ fn is_terminal(state : @job.JobState) -> Bool {
     @job.Completed | @job.Discarded | @job.Cancelled => true
     _ => false
   }
+}
+
+///|
+pub extend SandboxEngine with @engine.Engine::{
+  insert_job,
+  insert_all,
+  fetch_jobs,
+  complete_job,
+  error_job,
+  snooze_job,
+  discard_job,
+  cancel_job,
+  retry_job,
+  prune_jobs,
+  ensure_stream_group,
+  ensure_scripts,
+  insert_unique_job,
+  cancel_jobs_by_tag,
+  retry_jobs_by_tag,
 }

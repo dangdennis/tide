@@ -1,3 +1,5 @@
+pkgtype(kind: "executable")
+
 import {
   "dangdennis/tide/src/tide",
   "dangdennis/tide/src/worker" @tide_worker,
@@ -5,7 +7,3 @@ import {
 }
 
 supported_targets = "+native"
-
-options(
-  "is-main": true,
-)

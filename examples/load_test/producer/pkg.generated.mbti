@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dangdennis/tide/examples/load_test/producer"
 
 // Values
@@ -10,4 +10,3 @@ package "dangdennis/tide/examples/load_test/producer"
 // Type aliases
 
 // Traits
-

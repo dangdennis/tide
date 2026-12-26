@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dangdennis/tide/src/worker"
 
 import {
@@ -11,11 +11,12 @@ import {
 // Errors
 
 // Types and methods
+#derive(@debug.Debug)
 pub(all) enum PerformResult {
   Ok
-  Snooze(Int)
+  Snooze(Int32)
   Discard(String)
-} derive(@debug.Debug)
+}
 pub impl Show for PerformResult
 
 // Type aliases
@@ -23,6 +24,5 @@ pub impl Show for PerformResult
 // Traits
 pub trait Worker {
   fn perform(Self, @job.Job) -> PerformResult raise
-  fn timeout_ms(Self) -> Int
+  fn timeout_ms(Self) -> Int32
 }
-

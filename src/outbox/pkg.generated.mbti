@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dangdennis/tide/src/outbox"
 
 import {
@@ -34,28 +34,30 @@ pub suberror OutboxError {
 pub impl Show for OutboxError
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum DbValue {
   Text(String)
   Integer(Int64)
   Null
-} derive(Eq, @debug.Debug)
+}
 pub impl Show for DbValue
 
+#derive(@debug.Debug)
 pub struct OutboxRow {
   id : Int64
   queue : String
   worker : String
   args : String
   tags : String
-  priority : Int
-  max_attempts : Int
+  priority : Int32
+  max_attempts : Int32
   scheduled_at : Int64?
-} derive(@debug.Debug)
+}
 
 pub struct PgClientConn {
-  client : @pgpool.Client
+  client : @pgpool.Session
 }
-pub fn PgClientConn::new(@pgpool.Client) -> Self
+pub fn PgClientConn::new(@pgpool.Session) -> Self
 pub impl DbConn for PgClientConn
 
 pub struct PgTxConn {
@@ -67,31 +69,33 @@ pub impl DbConn for PgTxConn
 pub struct Relay[C] {
   instance : @tide.Instance
   conn : C
-  poll_ms : Int
-  batch_size : Int
+  poll_ms : Int32
+  batch_size : Int32
   claim_sql : String
   delete_sql : String
 }
-pub fn[C] Relay::new(@tide.Instance, C, String, String, poll_ms? : Int, batch_size? : Int) -> Self[C]
+pub fn[C] Relay::new(@tide.Instance, C, String, String, poll_ms? : Int32, batch_size? : Int32) -> Self[C]
 pub async fn[C : DbConn] Relay::run(Self[C]) -> Unit raise OutboxError
 
+#derive(@debug.Debug)
 pub struct Row {
   vals : Array[DbValue]
-} derive(@debug.Debug)
+}
 
 pub struct SqliteConn {
   conn : @sqlite3.Connection
-  col_count : Int
+  col_count : Int32
 }
+pub async fn SqliteConn::exec(Self, String, Array[DbValue]) -> Int32 raise OutboxError
 pub fn SqliteConn::new(@sqlite3.Connection) -> Self
-pub fn SqliteConn::with_col_count(Self, Int) -> Self
+pub async fn SqliteConn::query_rows(Self, String, Array[DbValue]) -> Array[Row] raise OutboxError
+pub fn SqliteConn::with_col_count(Self, Int32) -> Self
 pub impl DbConn for SqliteConn
 
 // Type aliases
 
 // Traits
 pub(open) trait DbConn {
-  async fn exec(Self, String, Array[DbValue]) -> Int raise OutboxError
+  async fn exec(Self, String, Array[DbValue]) -> Int32 raise OutboxError
   async fn query_rows(Self, String, Array[DbValue]) -> Array[Row] raise OutboxError
 }
-

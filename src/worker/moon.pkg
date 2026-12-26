@@ -1,7 +1,3 @@
 import {
   "dangdennis/tide/src/job",
 }
-
-options(
-  "proof-enabled": true,
-)

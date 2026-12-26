@@ -48,6 +48,25 @@ async fn e2e_cleanup(
   }
 }
 
+///|
+/// Workers signal before the executor writes the final state to Redis.
+async fn await_job_state(
+  instance : Instance,
+  id : String,
+  expected : String,
+) -> Array[String] {
+  for _ in 0..<500 {
+    let pairs = instance.engine.pool.with_conn(async fn(conn) {
+      conn.hgetall("tide:job:\{id}")
+    })
+    if get_redis_field(pairs, "state") == Some(expected) {
+      return pairs
+    }
+    @async.sleep(10)
+  }
+  fail("Job \{id} did not reach \{expected}")
+}
+
 // ── End-to-end test ───────────────────────────────────────────────────────────
 
 ///|
@@ -79,16 +98,11 @@ async test "itest: end-to-end insert → run → perform → complete" {
     // Block until the worker signals or 5 s elapses.
     let _ = @async.with_timeout_opt(5000, async fn() { cond.wait() })
 
-    instance.stop()
+    defer instance.stop()
 
     assert_true(done.val)
 
-    let pairs = instance.engine.pool.with_conn(async fn(conn) {
-      conn.hgetall("tide:job:\{inserted.id}")
-    }) catch {
-      _ => []
-    }
-    assert_eq(get_redis_field(pairs, "state").unwrap_or(""), "completed")
+    let _ = await_job_state(instance, inserted.id, "completed")
   })
 
   e2e_cleanup(instance, q, [inserted.id])
@@ -124,23 +138,13 @@ async test "itest: unknown worker is discarded" {
 
     let _ = @async.with_timeout_opt(5000, async fn() { cond.wait() })
 
-    instance.stop()
+    defer instance.stop()
 
     assert_true(done.val)
 
-    let ghost_pairs = instance.engine.pool.with_conn(async fn(conn) {
-      conn.hgetall("tide:job:\{ghost.id}")
-    }) catch {
-      _ => []
-    }
-    assert_eq(get_redis_field(ghost_pairs, "state").unwrap_or(""), "discarded")
+    let _ = await_job_state(instance, ghost.id, "discarded")
 
-    let probe_pairs = instance.engine.pool.with_conn(async fn(conn) {
-      conn.hgetall("tide:job:\{probe.id}")
-    }) catch {
-      _ => []
-    }
-    assert_eq(get_redis_field(probe_pairs, "state").unwrap_or(""), "completed")
+    let _ = await_job_state(instance, probe.id, "completed")
   })
 
   e2e_cleanup(instance, q, [ghost.id, probe.id])
@@ -175,14 +179,9 @@ async test "itest: failing worker with attempts remaining transitions to retryab
       }
     }
     let _ = @async.with_timeout_opt(5000, async fn() { cond.wait() })
-    instance.stop()
+    defer instance.stop()
     assert_true(called.val)
-    let pairs = instance.engine.pool.with_conn(async fn(conn) {
-      conn.hgetall("tide:job:\{inserted.id}")
-    }) catch {
-      _ => []
-    }
-    assert_eq(get_redis_field(pairs, "state").unwrap_or(""), "retryable")
+    let pairs = await_job_state(instance, inserted.id, "retryable")
     assert_eq(get_redis_field(pairs, "attempt").unwrap_or(""), "1")
   })
 
@@ -215,14 +214,9 @@ async test "itest: failing worker with max_attempts=1 is discarded after one fai
       }
     }
     let _ = @async.with_timeout_opt(5000, async fn() { cond.wait() })
-    instance.stop()
+    defer instance.stop()
     assert_true(called.val)
-    let pairs = instance.engine.pool.with_conn(async fn(conn) {
-      conn.hgetall("tide:job:\{inserted.id}")
-    }) catch {
-      _ => []
-    }
-    assert_eq(get_redis_field(pairs, "state").unwrap_or(""), "discarded")
+    let _ = await_job_state(instance, inserted.id, "discarded")
   })
 
   e2e_cleanup(instance, q, [inserted.id])
@@ -255,14 +249,9 @@ async test "itest: worker returning Discard transitions job to discarded regardl
       }
     }
     let _ = @async.with_timeout_opt(5000, async fn() { cond.wait() })
-    instance.stop()
+    defer instance.stop()
     assert_true(called.val)
-    let pairs = instance.engine.pool.with_conn(async fn(conn) {
-      conn.hgetall("tide:job:\{inserted.id}")
-    }) catch {
-      _ => []
-    }
-    assert_eq(get_redis_field(pairs, "state").unwrap_or(""), "discarded")
+    let _ = await_job_state(instance, inserted.id, "discarded")
   })
 
   e2e_cleanup(instance, q, [inserted.id])
@@ -294,16 +283,11 @@ async test "itest: worker returning Snooze transitions job to scheduled" {
 
     let _ = @async.with_timeout_opt(5000, async fn() { cond.wait() })
 
-    instance.stop()
+    defer instance.stop()
 
     assert_true(done.val)
 
-    let pairs = instance.engine.pool.with_conn(async fn(conn) {
-      conn.hgetall("tide:job:\{inserted.id}")
-    }) catch {
-      _ => []
-    }
-    assert_eq(get_redis_field(pairs, "state").unwrap_or(""), "scheduled")
+    let _ = await_job_state(instance, inserted.id, "scheduled")
   })
 
   e2e_cleanup(instance, q, [inserted.id])

@@ -3,7 +3,3 @@ import {
   "dangdennis/tide/src/plugin/cron",
   "moonbitlang/async",
 }
-
-options(
-  "proof-enabled": true,
-)

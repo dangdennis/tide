@@ -5,7 +5,3 @@ import {
   "moonbitlang/async",
   "moonbitlang/async/cond_var",
 }
-
-options(
-  "proof-enabled": true,
-)

@@ -185,13 +185,7 @@ Solve the dual-write problem: enqueue a job inside your existing database transa
 
 ### 1. Apply the schema migration
 
-```moonbit
-// Postgres
-pg_conn.execute(@migration.POSTGRES_DDL)
-
-// SQLite
-sqlite_conn.execute(@migration.SQLITE_DDL)
-```
+Run the SQL in `@migration.POSTGRES_DDL` or `@migration.SQLITE_DDL` with your database migration tool.
 
 ### 2. Insert inside your transaction
 
@@ -208,6 +202,8 @@ let job = @job.Job::new("billing", "ChargeWorker").with_args(args)
 ```
 
 ### 3. Start the relay alongside your tide instance
+
+With `moonbit-community/postgres@0.1.4`, `PgClientConn::new` takes a `@pgpool.Session`. Run the following code inside `pool.with_session` and use the callback argument as `relay_client` so the session stays open for the relay’s lifetime.
 
 ```moonbit
 let relay = @outbox.Relay::new(
@@ -360,8 +356,10 @@ src/
 
 ## Development
 
+Use the [MoonBit toolchain](https://www.moonbitlang.com/download/) with the native backend. Tested with `moonc v1.0.0-rc3` and `moon 0.1.20261218`. The first build fetches the dependencies in `moon.mod`.
+
 ```bash
-moon install          # download dependencies
+moon update           # refresh the package index
 moon build            # compile all packages
 moon check            # type-check without building
 moon test             # run all unit + integration tests
@@ -376,24 +374,8 @@ docker compose up -d redis
 moon test
 ```
 
-### Proof toolchain (optional)
+### Proofs
 
-`moon prove` verifies `proof_assert` invariants via Why3 + Z3. Required only if you modify proof-carrying code.
+Install Z3 on your PATH (tested with 5.3.2) and run `moon prove`. The MoonBit toolchain includes the Why3 backend.
 
-**why3 1.7.2** (requires OCaml < 5.4.0):
-
-```bash
-opam switch create why3 5.3.0 --yes
-opam install why3=1.7.2 --switch=why3 --yes
-eval $(opam env --switch=why3)
-```
-
-**Z3 4.12.6** (Why3 1.7.2 does not support Z3 4.13+):
-
-```bash
-curl -L "https://github.com/Z3Prover/z3/releases/download/z3-4.12.6/z3-4.12.6-arm64-osx-11.0.zip" \
-  -o /tmp/z3.zip && unzip /tmp/z3.zip -d /tmp/z3
-cp /tmp/z3/z3-4.12.6-arm64-osx-11.0/bin/z3 ~/bin/z3 && chmod +x ~/bin/z3
-why3 config detect   # should print: Found prover Z3 version 4.12.6, OK.
-moon prove           # all goals pass
-```
+The proof packages keep native dependencies and array types out of the prover. `src/job/score` verifies three ordering lemmas and `src/job/backoff` verifies that retry delays stay between 15 and 86,400 seconds.

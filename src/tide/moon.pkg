@@ -17,7 +17,3 @@ import {
 } for "wbtest"
 
 supported_targets = "+native"
-
-options(
-  "proof-enabled": true,
-)

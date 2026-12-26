@@ -4,13 +4,13 @@
 
 ///|
 test "LocalPeer::is_leader always returns true" {
-  let p = LocalPeer::new()
+  let p = @peer.LocalPeer::new()
   assert_true(p.is_leader())
 }
 
 ///|
 test "LocalPeer::is_leader is stable across multiple calls" {
-  let p = LocalPeer::new()
+  let p = @peer.LocalPeer::new()
   assert_true(p.is_leader())
   assert_true(p.is_leader())
 }

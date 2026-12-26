@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dangdennis/tide/src/tide"
 
 import {
@@ -24,18 +24,18 @@ pub impl Show for TideError
 // Types and methods
 pub(all) struct Config {
   redis_url : String
-  queues : Map[String, Int]
-  pool_size : Int
+  queues : Map[String, Int32]
+  pool_size : Int32
   name : String
   workers : Map[String, async (@job.Job) -> @worker.PerformResult]
-  shutdown_grace_ms : Int
-  job_timeout_ms : Int
+  shutdown_grace_ms : Int32
+  job_timeout_ms : Int32
   prune_max_age_ms : Int64?
   lifeline_rescue_after_ms : Int64
   cron_entries : Array[@plugin.CronEntry]
   peer_mode : PeerMode
   notify_cancel : Bool
-  dashboard_port : Int?
+  dashboard_port : Int32?
 }
 pub fn Config::default() -> Self
 
@@ -46,23 +46,23 @@ pub struct Instance {
   peer : @peer.RedisPeer?
   notifier : @notifier.RedisNotifier?
 }
-pub async fn Instance::cancel_by_tag(Self, String, String) -> Int raise TideError
+pub async fn Instance::cancel_by_tag(Self, String, String) -> Int32 raise TideError
 pub async fn Instance::insert(Self, @job.Job) -> @job.Job raise TideError
 pub async fn Instance::insert_all(Self, Array[@job.Job]) -> Array[@job.Job] raise TideError
 pub async fn Instance::insert_unique(Self, @job.Job, @job.UniqueConfig) -> @engine.UniqueInsertResult raise TideError
 pub fn Instance::is_leader(Self) -> Bool
 pub fn Instance::register(Self, String, async (@job.Job) -> @worker.PerformResult) -> Unit
-pub async fn Instance::retry_by_tag(Self, String, String) -> Int raise TideError
+pub async fn Instance::retry_by_tag(Self, String, String) -> Int32 raise TideError
 pub async fn Instance::run(Self) -> Unit raise TideError
 pub async fn Instance::start(Config) -> Self raise TideError
 pub fn Instance::stop(Self) -> Unit
 
+#derive(@debug.Debug)
 pub(all) enum PeerMode {
   Local
   Redis
-} derive(@debug.Debug)
+}
 
 // Type aliases
 
 // Traits
-
